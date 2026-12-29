@@ -75,6 +75,21 @@ mod tests {
     }
 
     #[test]
+    fn failed_navigation_keeps_the_current_file_and_index() -> Result<(), &'static str> {
+        let file = manifest_dir_file("src/lib.rs");
+        let paths = vec![manifest_dir_file("missing.png"), file.clone()];
+        let mut playlist = Playlist::new(paths, 1).ok_or("expected a text preview")?;
+        assert!(playlist.select(0).is_none());
+        assert!(playlist.select(usize::MAX).is_none());
+        for direction in [Direction::Previous, Direction::Next] {
+            assert!(playlist.step(direction).is_none());
+            assert_eq!(playlist.index(), 1);
+            assert_eq!(playlist.current(), Path::new(&file));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn rejects_an_index_outside_the_list() {
         assert_eq!(
             Playlist::new(vec![manifest_dir_file("src/lib.rs")], 3),
